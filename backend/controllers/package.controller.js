@@ -4,13 +4,22 @@ import dotenv from "dotenv";
 import Booking from "../models/booking.model.js";
 dotenv.config();
 
-//payment gateway
-var gateway = new braintree.BraintreeGateway({
-  environment: braintree.Environment.Sandbox,
-  merchantId: process.env.BRAINTREE_MERCHANT_ID,
-  publicKey: process.env.BRAINTREE_PUBLIC_KEY,
-  privateKey: process.env.BRAINTREE_PRIVATE_KEY,
-});
+const getBraintreeGateway = () => {
+  const merchantId = process.env.BRAINTREE_MERCHANT_ID;
+  const publicKey = process.env.BRAINTREE_PUBLIC_KEY;
+  const privateKey = process.env.BRAINTREE_PRIVATE_KEY;
+
+  if (!merchantId || !publicKey || !privateKey) {
+    return null;
+  }
+
+  return new braintree.BraintreeGateway({
+    environment: braintree.Environment.Sandbox,
+    merchantId,
+    publicKey,
+    privateKey,
+  });
+};
 
 //create package
 export const createPackage = async (req, res) => {
@@ -186,6 +195,15 @@ export const deletePackage = async (req, res) => {
 //token
 export const braintreeTokenController = async (req, res) => {
   try {
+    const gateway = getBraintreeGateway();
+    if (!gateway) {
+      return res.status(503).send({
+        success: false,
+        message:
+          "Payment gateway is not configured. Add Braintree credentials to .env.",
+      });
+    }
+
     gateway.clientToken.generate({}, function (err, response) {
       if (err) {
         res.status(500).send(err);
