@@ -1,13 +1,23 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import PackageCard from "./PackageCard";
+
+const SORT_OPTIONS = {
+  packagePrice_desc: { sort: "packagePrice", order: "desc" },
+  packagePrice_asc: { sort: "packagePrice", order: "asc" },
+  packageRating_desc: { sort: "packageRating", order: "desc" },
+  packageTotalRatings_desc: { sort: "packageTotalRatings", order: "desc" },
+  createdAt_desc: { sort: "createdAt", order: "desc" },
+  createdAt_asc: { sort: "createdAt", order: "asc" },
+};
 
 const Search = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [sideBarSearchData, setSideBarSearchData] = useState({
     searchTerm: "",
     offer: false,
-    sort: "created_at",
+    sort: "createdAt",
     order: "desc",
   });
   const [loading, setLoading] = useState(false);
@@ -22,13 +32,15 @@ const Search = () => {
     const sortFromUrl = urlParams.get("sort");
     const orderFromUrl = urlParams.get("order");
 
+    const nextSearchData = {
+      searchTerm: searchTermFromUrl || "",
+      offer: offerFromUrl === "true",
+      sort: sortFromUrl || "createdAt",
+      order: orderFromUrl || "desc",
+    };
+
     if (searchTermFromUrl || offerFromUrl || sortFromUrl || orderFromUrl) {
-      setSideBarSearchData({
-        searchTerm: searchTermFromUrl || "",
-        offer: offerFromUrl === "true" ? true : false,
-        sort: sortFromUrl || "created_at",
-        order: orderFromUrl || "desc",
-      });
+      setSideBarSearchData(nextSearchData);
     }
 
     const fetchAllPackages = async () => {
@@ -38,15 +50,14 @@ const Search = () => {
         const searchQuery = urlParams.toString();
         const res = await fetch(`/api/package/get-packages?${searchQuery}`);
         const data = await res.json();
-        setLoading(false);
-        setAllPackages(data?.packages);
-        if (data?.packages?.length > 8) {
-          setShowMoreBtn(true);
-        } else {
-          setShowMoreBtn(false);
-        }
+        setAllPackages(data?.packages || []);
+        setShowMoreBtn((data?.packages?.length || 0) > 8);
       } catch (error) {
         console.log(error);
+        setAllPackages([]);
+        setShowMoreBtn(false);
+      } finally {
+        setLoading(false);
       }
     };
     fetchAllPackages();
@@ -67,7 +78,7 @@ const Search = () => {
       });
     }
     if (e.target.id === "sort_order") {
-      const sort = e.target.value.split("_")[0] || "created_at";
+      const sort = e.target.value.split("_")[0] || "createdAt";
 
       const order = e.target.value.split("_")[1] || "desc";
 
@@ -133,7 +144,13 @@ const Search = () => {
             <label className="font-semibold">Sort:</label>
             <select
               onChange={handleChange}
-              defaultValue={"created_at_desc"}
+              value={
+                SORT_OPTIONS[
+                  `${sideBarSearchData.sort}_${sideBarSearchData.order}`
+                ]
+                  ? `${sideBarSearchData.sort}_${sideBarSearchData.order}`
+                  : "createdAt_desc"
+              }
               id="sort_order"
               className="p-3 border rounded-lg"
             >

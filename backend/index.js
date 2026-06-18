@@ -49,7 +49,19 @@ if (process.env.NODE_ENV_CUSTOM === "production") {
   });
 }
 
-//port
-app.listen(8000, () => {
-  console.log("listening on 8000");
+const PORT = process.env.PORT || 8000;
+
+const server = app.listen(PORT, () => {
+  console.log(`listening on ${PORT}`);
+});
+
+server.on("error", (err) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(
+      `Port ${PORT} is already in use. Stop the other server or run: fuser -k ${PORT}/tcp`
+    );
+  } else {
+    console.error(err);
+  }
+  process.exit(1);
 });

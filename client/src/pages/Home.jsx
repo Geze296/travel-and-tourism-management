@@ -23,53 +23,47 @@ const Home = () => {
       const data = await res.json();
       if (data?.success) {
         setTopPackages(data?.packages);
-        setLoading(false);
       } else {
-        setLoading(false);
         alert(data?.message || "Something went wrong!");
       }
     } catch (error) {
       console.log(error);
+    } finally {
+      setLoading(false);
     }
-  }, [topPackages]);
+  }, []);
 
   const getLatestPackages = useCallback(async () => {
     try {
-      setLoading(true);
       const res = await fetch(
         "/api/package/get-packages?sort=createdAt&limit=8"
       );
       const data = await res.json();
       if (data?.success) {
         setLatestPackages(data?.packages);
-        setLoading(false);
       } else {
-        setLoading(false);
         alert(data?.message || "Something went wrong!");
       }
     } catch (error) {
       console.log(error);
     }
-  }, [latestPackages]);
+  }, []);
 
   const getOfferPackages = useCallback(async () => {
     try {
-      setLoading(true);
       const res = await fetch(
         "/api/package/get-packages?sort=createdAt&offer=true&limit=6"
       );
       const data = await res.json();
       if (data?.success) {
         setOfferPackages(data?.packages);
-        setLoading(false);
       } else {
-        setLoading(false);
         alert(data?.message || "Something went wrong!");
       }
     } catch (error) {
       console.log(error);
     }
-  }, [offerPackages]);
+  }, []);
 
   useEffect(() => {
     getTopPackages();
